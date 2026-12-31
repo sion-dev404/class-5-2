@@ -1,9 +1,11 @@
 // 시간표 일꾼 (Cloudflare Worker)
 //   GET  /timetable : 시간표 보기 (승인된 학생과 관리자)
 //   PUT  /timetable : 시간표 저장 (관리자) → D1
+//   GET·POST·DELETE /chat : 단톡 (승인된 학생과 관리자)
 //   POST /          : 사진·파일을 AI로 읽기 (관리자)
 // 비밀 설정: SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY (wrangler secret put)
 import { cleanRows, extract } from './extract.js';
+import { chat } from './chat.js';
 
 const ORIGINS = ['https://sion-dev404.github.io', 'http://localhost:5173', 'http://localhost:4173', 'https://localhost'];
 const MAX_BYTES = 8 * 1024 * 1024;
@@ -26,12 +28,17 @@ export default {
     const headers = {
       'Access-Control-Allow-Origin': ORIGINS.includes(origin) ? origin : ORIGINS[0],
       'Access-Control-Allow-Headers': 'Authorization, Content-Type',
-      'Access-Control-Allow-Methods': 'GET, PUT, POST, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, PUT, POST, DELETE, OPTIONS',
       Vary: 'Origin',
     };
     const reply = (body, status = 200) => Response.json(body, { status, headers });
 
     if (request.method === 'OPTIONS') return new Response(null, { headers });
+
+    if (new URL(request.url).pathname === '/chat') {
+      if (!(await allowed(request, env, 'can_use'))) return reply({ error: '볼 수 있는 권한이 없어요.' }, 403);
+      return chat(request, env, reply);
+    }
 
     if (new URL(request.url).pathname === '/timetable') {
       if (request.method === 'GET') {

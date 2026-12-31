@@ -8,10 +8,18 @@ import * as me from './pages/me.js';
 import * as home from './pages/home.js';
 import * as signup from './pages/signup.js';
 import * as privacy from './pages/privacy.js';
+import * as schedule from './pages/schedule.js';
+import * as board from './pages/board.js';
+import * as chat from './pages/chat.js';
+import * as game from './pages/game.js';
 
 // 주소의 # 뒤 첫 부분 → 페이지 (예: #/board/12 → board, 나머지 ['12']는 params)
 const routes = {
   '': home,
+  schedule,
+  board,
+  chat,
+  game,
   me,
   signup,
   privacy,
@@ -21,6 +29,7 @@ const routes = {
 // 로그인하지 않아도 볼 수 있는 화면
 const PUBLIC_ROUTES = ['login', 'signup', 'privacy'];
 
+const MENU = [['', '홈'], ['schedule', '시간표'], ['board', '게시판'], ['chat', '단톡'], ['game', '게임']];
 // 관리자 페이지는 따로 열려요 (/class-5-2/admin/)
 const ADMIN_URL = `${import.meta.env.BASE_URL}admin/`;
 
@@ -52,8 +61,8 @@ async function siteStatus() {
 function updateHeader(user, name) {
   menu.hidden = !user;
   menu.replaceChildren(
-    el('a', { href: '#/', class: name === '' ? 'active' : null }, '시간표'),
-    isAdmin(user) ? el('a', { href: ADMIN_URL, id: 'admin-link' }, '관리') : null,
+    ...MENU.map(([route, label]) => el('a', { href: `#/${route}`, class: name === route ? 'active' : null }, label)),
+    ...(isAdmin(user) ? [el('a', { href: ADMIN_URL, id: 'admin-link' }, '관리')] : []),
   );
 
   userArea.replaceChildren();
@@ -77,39 +86,6 @@ function updateHeader(user, name) {
       '로그아웃',
     ),
   );
-}
-
-// 처음 들어올 때(브라우저를 새로 열 때마다) 보여 주는 경고
-function showWarning() {
-  try {
-    if (sessionStorage.getItem('warning-ok') === '1') return;
-  } catch {
-    // 저장이 안 되는 브라우저면 매번 보여 줌
-  }
-  const ok = el('button', { type: 'button', class: 'big' }, '확인했어요');
-  const box = el(
-    'div',
-    { class: 'warning-overlay', role: 'alertdialog', 'aria-modal': 'true', 'aria-labelledby': 'warning-title' },
-    el(
-      'div',
-      { class: 'warning-box' },
-      el('h2', { id: 'warning-title' }, '경고'),
-      el('p', {}, '이 누리집은 접속하는 사람의 ', el('strong', {}, 'IP 주소를 기록'), '하고 있어요.'),
-      el('p', {}, el('strong', {}, '다른 사람에게 피해를 주는 일은 절대 하지 마세요.'), ' 다른 사람의 아이디로 로그인하기, 친구를 괴롭히는 일도 안 돼요.'),
-      el('p', { class: 'row-meta' }, '문제가 생기면 기록으로 확인해요.'),
-      ok,
-    ),
-  );
-  ok.addEventListener('click', () => {
-    try {
-      sessionStorage.setItem('warning-ok', '1');
-    } catch {
-      // 무시
-    }
-    box.remove();
-  });
-  document.body.append(box);
-  ok.focus();
 }
 
 // 로그인한 사람의 접속 기록 (브라우저를 열 때마다 한 번)
@@ -270,7 +246,6 @@ if (configError) {
 } else {
   readOAuthReturn();
   if (!location.hash) history.replaceState(null, '', location.pathname + location.search + '#/');
-  showWarning();
   // 앱: 크롬 창에서 Google 로그인을 마치고 돌아옴 → 받은 코드로 로그인 완료
   onAppUrl(async (url) => {
     await closeLoginWindow();
