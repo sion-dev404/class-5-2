@@ -21,7 +21,7 @@ export async function render(view, ctx) {
   }
 
   const status = el('div');
-  const toggle = el('button', { type: 'button', class: setting.closed ? 'big' : 'big danger-solid' }, setting.closed ? '🔓 학생에게 다시 열기' : '🔒 학생에게 사이트 닫기');
+  const toggle = el('button', { type: 'button', class: setting.closed ? 'big' : 'big danger-solid' }, setting.closed ? '학생에게 다시 열기' : '학생에게 사이트 닫기');
   toggle.addEventListener('click', () => {
     const ask = setting.closed
       ? '학생에게 사이트를 다시 열까요? 도용된 계정의 비밀번호를 먼저 바꿨는지 확인해 주세요.'
@@ -60,7 +60,7 @@ export async function render(view, ctx) {
     el(
       'section',
       { class: `card site-state ${setting.closed ? 'closed' : 'open'}` },
-      el('h2', {}, setting.closed ? '🔒 지금: 학생에게 닫혀 있음' : '🟢 지금: 학생에게 열려 있음'),
+      el('h2', {}, setting.closed ? '지금: 학생에게 닫혀 있음' : '지금: 학생에게 열려 있음'),
       el('p', { class: 'row-meta' }, `마지막으로 바꾼 때: ${formatDateTime(setting.updated_at)}`),
       el('p', {}, setting.closed ? '학생과 로그인하지 않은 사람은 "사이트 폐쇄" 화면과 아래 안내 문구만 봐요. 선생님은 그대로 쓸 수 있어요.' : '닫으면 학생은 "사이트 폐쇄" 화면만 보고, DB도 학생의 모든 접근을 막아요.'),
       el('div', { class: 'actions' }, toggle),

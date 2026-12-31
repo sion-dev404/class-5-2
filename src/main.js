@@ -2,34 +2,17 @@ import './style.css';
 import { configError, supabase } from './supabase.js';
 import { forgetUser, getCurrentUser, isAdmin, isApproved, needsOnboarding, onSignedOut, signOut } from './auth.js';
 import { el, message } from './ui.js';
-import { setupPush } from './push.js';
 import { closeLoginWindow, onAppUrl } from './native.js';
 import * as login from './pages/login.js';
 import * as me from './pages/me.js';
 import * as home from './pages/home.js';
-import * as board from './pages/board.js';
-import * as popular from './pages/popular.js';
-import * as chat from './pages/chat.js';
-import * as lessons from './pages/lessons.js';
-import * as topics from './pages/topics.js';
-import * as quiz from './pages/quiz.js';
-import * as gallery from './pages/gallery.js';
-import * as points from './pages/points.js';
 import * as signup from './pages/signup.js';
 import * as privacy from './pages/privacy.js';
 
 // 주소의 # 뒤 첫 부분 → 페이지 (예: #/board/12 → board, 나머지 ['12']는 params)
 const routes = {
   '': home,
-  board,
-  popular,
-  chat,
-  lessons,
   me,
-  topics,
-  quiz,
-  gallery,
-  points,
   signup,
   privacy,
   login,
@@ -38,15 +21,8 @@ const routes = {
 // 로그인하지 않아도 볼 수 있는 화면
 const PUBLIC_ROUTES = ['login', 'signup', 'privacy'];
 
-// 메뉴: 비슷한 것끼리 한 곳에 모으고, 안에서 탭으로 이동
-const GROUPS = [
-  { label: '소통', tabs: [['board', '게시판'], ['popular', '이달의 인기글'], ['chat', '1:1 대화'], ['topics', '보드'], ['gallery', '갤러리']] },
-  { label: '수업', tabs: [['lessons', '오늘의 수업']] },
-  { label: '퀴즈', tabs: [['quiz', '퀴즈'], ['points', '순위']] },
-];
 // 관리자 페이지는 따로 열려요 (/class-5-2/admin/)
 const ADMIN_URL = `${import.meta.env.BASE_URL}admin/`;
-const groupOf = (name) => GROUPS.find((group) => group.tabs.some(([route]) => route === name));
 
 const app = document.getElementById('app');
 const menu = document.getElementById('menu');
@@ -75,11 +51,9 @@ async function siteStatus() {
 
 function updateHeader(user, name) {
   menu.hidden = !user;
-  const current = groupOf(name);
   menu.replaceChildren(
-    el('a', { href: '#/', class: name === '' ? 'active' : null }, '홈'),
-    ...GROUPS.map((group) => el('a', { href: `#/${group.tabs[0][0]}`, class: group === current ? 'active' : null }, group.label)),
-    isAdmin(user) ? el('a', { href: ADMIN_URL, id: 'admin-link' }, '관리 ↗') : null,
+    el('a', { href: '#/', class: name === '' ? 'active' : null }, '시간표'),
+    isAdmin(user) ? el('a', { href: ADMIN_URL, id: 'admin-link' }, '관리') : null,
   );
 
   userArea.replaceChildren();
@@ -88,7 +62,7 @@ function updateHeader(user, name) {
     el(
       'a',
       { href: '#/me', class: name === 'me' ? 'active' : null, title: '내 정보 · 별명 바꾸기' },
-      `${user.nickname ?? user.username}${isAdmin(user) ? ' (선생님)' : ''} ✏️`,
+      `${user.nickname ?? user.username}${isAdmin(user) ? ' (선생님)' : ''}`,
     ),
     el(
       'button',
@@ -102,17 +76,6 @@ function updateHeader(user, name) {
       },
       '로그아웃',
     ),
-  );
-}
-
-// 같은 메뉴 안의 탭 (예: 소통 → 게시판 | 보드 | 갤러리)
-function tabsFor(route) {
-  const group = groupOf(route.name);
-  if (!group || route.params[1] === 'race') return null;
-  return el(
-    'nav',
-    { class: 'tabs', 'aria-label': group.label },
-    group.tabs.map(([name, label]) => el('a', { href: `#/${name}`, class: name === route.name ? 'active' : null }, label)),
   );
 }
 
@@ -130,10 +93,9 @@ function showWarning() {
     el(
       'div',
       { class: 'warning-box' },
-      el('div', { class: 'warning-icon', 'aria-hidden': 'true' }, '⚠️'),
       el('h2', { id: 'warning-title' }, '경고'),
       el('p', {}, '이 누리집은 접속하는 사람의 ', el('strong', {}, 'IP 주소를 기록'), '하고 있어요.'),
-      el('p', {}, el('strong', {}, '다른 사람에게 피해를 주는 일은 절대 하지 마세요.'), ' 다른 사람의 아이디로 로그인하기, 친구를 괴롭히는 글·댓글 쓰기도 안 돼요.'),
+      el('p', {}, el('strong', {}, '다른 사람에게 피해를 주는 일은 절대 하지 마세요.'), ' 다른 사람의 아이디로 로그인하기, 친구를 괴롭히는 일도 안 돼요.'),
       el('p', { class: 'row-meta' }, '문제가 생기면 기록으로 확인해요.'),
       ok,
     ),
@@ -169,7 +131,6 @@ function pendingPage(view, user) {
     el(
       'section',
       { class: 'card closed-page' },
-      el('div', { class: 'closed-icon', 'aria-hidden': 'true' }, '⏳'),
       el('h1', {}, '승인을 기다리고 있어요'),
       el('p', {}, `${user.username} 계정의 가입 요청을 선생님께 보냈어요. 선생님이 승인하면 누리집을 쓸 수 있어요.`),
       el('p', { class: 'row-meta' }, '승인되면 이 화면을 새로고침해 보세요.'),
@@ -186,7 +147,6 @@ function closedPage(view, text) {
     el(
       'section',
       { class: 'card closed-page' },
-      el('div', { class: 'closed-icon', 'aria-hidden': 'true' }, '🚫'),
       el('h1', {}, '사이트 폐쇄'),
       el('p', { class: 'closed-notice' }, text || '도용 사건으로 사이트가 종료되었습니다.'),
     ),
@@ -239,7 +199,7 @@ async function render() {
   }
   if (status.closed && adminUser) {
     banner.append(
-      el('p', { class: 'error site-banner' }, '🔒 지금 학생에게는 사이트가 닫혀 있어요 (폐쇄 화면이 보여요). ', el('a', { href: ADMIN_URL }, '관리 페이지 → 사이트에서 열기')),
+      el('p', { class: 'error site-banner' }, '지금 학생에게는 사이트가 닫혀 있어요 (폐쇄 화면이 보여요). ', el('a', { href: ADMIN_URL }, '관리 페이지 → 사이트에서 열기')),
     );
   }
 
@@ -274,7 +234,6 @@ async function render() {
     return;
   }
   if (user) logVisit(user);
-  if (user && isApproved(user)) setupPush();
 
   updateHeader(isApproved(user) ? user : null, route.name);
   app.replaceChildren(view);
@@ -285,9 +244,6 @@ async function render() {
     view.append(message('없는 페이지예요.'), el('a', { href: '#/' }, '홈으로'));
     return;
   }
-
-  const tabs = tabsFor(route);
-  if (tabs) app.prepend(tabs);
 
   document.title = `${page.title} · 5학년 2반`;
   const ctx = {

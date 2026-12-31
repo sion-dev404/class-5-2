@@ -1821,3 +1821,28 @@ button.google-button:hover {
   background: var(--bg);
   border-radius: var(--radius);
 }
+
+/* ---------- 재오픈 테마: 차분한 학교 누리집 ---------- */
+:root {
+  --bg: #f4f6f5;
+  --primary: #1f5c4a;
+  --primary-dark: #164436;
+  --border: #dde3e0;
+  --radius: 8px;
+}
+.site-header { border-bottom: 3px solid var(--primary); padding: 14px 20px; }
+.menu a, .user-area a { border-radius: 6px; }
+main { max-width: 860px; }
+.page-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; margin-bottom: 16px; }
+.page-head h1, .page-head p { margin: 0; }
+.today-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+.today-list li { display: flex; flex-direction: column; padding: 8px 12px; border: 1px solid var(--border); border-left: 3px solid var(--primary); border-radius: 6px; }
+.timetable { width: 100%; border-collapse: collapse; table-layout: fixed; text-align: center; }
+.timetable th, .timetable td { border: 1px solid var(--border); padding: 10px 6px; word-break: keep-all; overflow-wrap: anywhere; }
+.timetable thead th, .timetable tbody th { background: #eef2f0; font-weight: 600; }
+.timetable thead th:first-child { width: 88px; }
+.timetable .time { display: block; font-size: 0.72rem; font-weight: 400; color: var(--muted); }
+.timetable .today { background: #e3f0ea; }
+.timetable.edit { min-width: 640px; }
+.timetable.edit td { padding: 4px; }
+.timetable.edit input { width: 100%; min-width: 0; margin: 0; padding: 6px; }

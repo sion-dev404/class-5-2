@@ -1,73 +1,45 @@
 import { isAdmin } from '../auth.js';
-import { realNames } from '../realnames.js';
-import { el, errorBox, formatDate, loading, message, today } from '../ui.js';
-import { fetchLessons, lessonHeading } from './lessons.js';
-import { countUnread } from './chat.js';
-import { fetchPopular, popularList } from './popular.js';
+import { CLASS_NAME } from '../config.js';
+import { el, errorBox, formatDate, formatDateTime, loading, message, today } from '../ui.js';
+import { DAYS, fetchTimetable, timetableView, todayIndex } from '../timetable.js';
 
-export const title = '홈';
+export const title = '시간표';
 
-// 오늘의 수업 · 이달의 인기글을 한눈에 (칸마다 따로 불러옴)
-export function render(view, ctx) {
-  const name = isAdmin(ctx.user) ? '선생님' : `${ctx.user.nickname ?? ctx.user.username}님`;
-
-  const lessonsBox = el('div', {}, loading());
-  const popularBox = el('div', {}, loading());
-
+export async function render(view, ctx) {
+  const box = el('div', {}, loading());
   view.append(
-    el('h1', {}, `안녕하세요, ${name}!`),
-    el('p', { class: 'muted' }, `오늘은 ${formatDate(today())}이에요.`),
+    el('div', { class: 'page-head' }, el('h1', {}, `${CLASS_NAME} 시간표`), el('p', { class: 'row-meta' }, `오늘은 ${formatDate(today())}`)),
+    box,
   );
-  if (ctx.user.profileMissing) {
-    view.append(message('계정 정보(profiles)를 찾지 못했어요. 선생님께 알려 주세요.', 'warn'));
-  } else if (!ctx.user.nickname) {
-    view.append(
+
+  const { data, error } = await fetchTimetable();
+  if (error) {
+    box.replaceChildren(error.code === 'PGRST205' ? message('시간표를 준비하고 있어요.') : errorBox(error));
+    return;
+  }
+  if (!data?.rows?.length) {
+    box.replaceChildren(
       el(
-        'p',
-        { class: 'ok' },
-        '아직 별명이 없어요. 게시판에 아이디 대신 별명이 보이게 할 수 있어요. ',
-        el('a', { href: '#/me' }, '✏️ 별명 정하기'),
+        'section',
+        { class: 'card' },
+        message('아직 올라온 시간표가 없어요.'),
+        isAdmin(ctx.user) ? el('a', { class: 'button', href: `${import.meta.env.BASE_URL}admin/` }, '시간표 올리러 가기') : null,
       ),
     );
+    return;
   }
-  const unreadBox = el('div');
-  view.append(unreadBox);
-  countUnread().then((n) => {
-    if (n > 0) unreadBox.replaceChildren(el('p', { class: 'ok' }, `💌 안 읽은 메시지가 ${n}개 있어요. `, el('a', { href: '#/chat' }, '1:1 대화 열기')));
-  });
-  view.append(
-    el(
-      'div',
-      { class: 'home-grid' },
-      el(
-        'div',
-        { class: 'home-left' },
-        section('#/lessons', '오늘의 수업', lessonsBox),
-        section('#/popular', '이달의 인기글', popularBox),
-      ),
-    ),
-  );
 
-  loadLessons(lessonsBox);
-  loadPopular(popularBox, ctx);
-}
-
-function section(href, heading, body) {
-  return el('section', { class: 'card' }, el('h2', {}, el('a', { href }, `${heading} ›`)), body);
-}
-
-async function loadLessons(box) {
-  const { data, error } = await fetchLessons(today());
-  if (error) return box.replaceChildren(errorBox(error));
+  const now = todayIndex();
+  const todayList = data.rows.filter((row) => row.cells?.[now]);
   box.replaceChildren(
-    data.length === 0
-      ? message('오늘 등록된 수업이 없어요.')
-      : el('ul', { class: 'list' }, data.map((lesson) => el('li', {}, lessonHeading(lesson)))),
+    el(
+      'section',
+      { class: 'card' },
+      el('h2', {}, now < 0 ? '오늘은 수업이 없는 날이에요' : `오늘(${DAYS[now]}요일) 수업`),
+      now >= 0 && todayList.length
+        ? el('ol', { class: 'today-list' }, todayList.map((row) => el('li', {}, el('span', { class: 'row-meta' }, row.label), el('strong', {}, row.cells[now]))))
+        : null,
+    ),
+    el('section', { class: 'card' }, el('h2', {}, '이번 주 시간표'), timetableView(data.rows), el('p', { class: 'row-meta' }, `고친 때: ${formatDateTime(data.updated_at)}`)),
   );
-}
-
-async function loadPopular(box, ctx) {
-  const [{ data, error }, names] = await Promise.all([fetchPopular(), realNames(ctx.user)]);
-  if (error) return box.replaceChildren(errorBox(error));
-  box.replaceChildren(data.length === 0 ? message('이번 달에는 아직 공감을 받은 글이 없어요.') : popularList(data, names));
 }

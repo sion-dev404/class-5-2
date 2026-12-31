@@ -5,11 +5,11 @@ import { getCurrentUser, isAdmin, onSignedOut, signOut } from './auth.js';
 import { el, message } from './ui.js';
 import * as login from './pages/login.js';
 import * as admin from './pages/admin.js';
-import * as seats from './pages/seats.js';
+import * as timetable from './pages/timetable-admin.js';
 import * as site from './pages/site.js';
 
-const routes = { '': admin, admin, seats, site, login };
-const TABS = [['admin', '학생 관리'], ['seats', '자리'], ['site', '사이트']];
+const routes = { '': timetable, timetable, admin, site, login };
+const TABS = [['timetable', '시간표'], ['admin', '학생 관리'], ['site', '사이트']];
 const SITE_URL = import.meta.env.BASE_URL; // 학급 사이트 주소
 
 const app = document.getElementById('app');
@@ -27,8 +27,8 @@ function parseHash() {
 function updateHeader(user, name) {
   menu.hidden = !user;
   menu.replaceChildren(
-    ...TABS.map(([route, label]) => el('a', { href: `#/${route}`, class: route === name || (name === '' && route === 'admin') ? 'active' : null }, label)),
-    el('a', { href: SITE_URL }, '학급 사이트 ↗'),
+    ...TABS.map(([route, label]) => el('a', { href: `#/${route}`, class: route === name || (name === '' && route === 'timetable') ? 'active' : null }, label)),
+    el('a', { href: SITE_URL }, '학급 사이트'),
   );
   userArea.replaceChildren();
   if (!user) return;
@@ -73,7 +73,7 @@ async function render() {
   const page = routes[route.name === 'login' ? '' : route.name];
   if (!page) {
     document.title = '관리자 · 5학년 2반';
-    view.append(message('없는 페이지예요.'), el('a', { href: '#/' }, '학생 관리로'));
+    view.append(message('없는 페이지예요.'), el('a', { href: '#/' }, '처음으로'));
     return;
   }
   document.title = `${page.title} · 관리자`;

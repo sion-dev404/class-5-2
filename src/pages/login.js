@@ -49,7 +49,7 @@ export function render(view, ctx) {
     googleButton ? el('div', { class: 'or-line' }, '또는') : null,
     googleButton,
     googleButton ? el('p', { class: 'row-meta center-text' }, '처음이면 동의하고 선생님 승인을 받은 뒤 쓸 수 있어요.') : null,
-    message('🔒 학교나 공용 컴퓨터에서는 다 쓰고 꼭 로그아웃하세요.', 'warn'),
+    message('학교나 공용 컴퓨터에서는 다 쓰고 꼭 로그아웃하세요.', 'warn'),
     message('비밀번호를 잊었으면 선생님께 말씀해 주세요.'),
     el(
       'p',

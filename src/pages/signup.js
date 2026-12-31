@@ -81,7 +81,7 @@ export function render(view, ctx) {
     pwInput,
     el('label', { for: 'su-pw2' }, '비밀번호 한 번 더'),
     pw2Input,
-    message('⚠️ 비밀번호는 다른 사람에게 절대 알려 주지 마세요. 친구 아이디로 로그인하는 것도 안 돼요.', 'warn'),
+    message('비밀번호는 다른 사람에게 절대 알려 주지 마세요. 친구 아이디로 로그인하는 것도 안 돼요.', 'warn'),
     status,
     el('div', { class: 'actions' }, submit, el('button', { type: 'button', class: 'secondary', onclick: () => { step2.hidden = true; consents.element.hidden = false; } }, '← 동의로 돌아가기')),
   );
@@ -106,7 +106,7 @@ export function render(view, ctx) {
     });
   });
 
-  if (ctx.preview) view.append(message('👀 미리보기: 지금은 사이트가 닫혀 있어서 학생에게는 이 화면이 보이지 않아요.', 'warn'));
+  if (ctx.preview) view.append(message('미리보기: 지금은 사이트가 닫혀 있어서 학생에게는 이 화면이 보이지 않아요.', 'warn'));
   view.append(
     message('Google 계정이 있으면 로그인 화면의 "Google 계정으로 로그인"으로 더 쉽게 가입할 수 있어요.', 'ok'),
     consents.element,
