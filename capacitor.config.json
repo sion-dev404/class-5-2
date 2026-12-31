@@ -5,10 +5,5 @@
   "server": {
     "url": "https://sion-dev404.github.io/class-5-2/",
     "androidScheme": "https"
-  },
-  "plugins": {
-    "PushNotifications": {
-      "presentationOptions": ["badge", "sound", "alert"]
-    }
   }
 }
