@@ -13,3 +13,6 @@ supabase/*.local.sql
 android/app/google-services.json
 *.keystore
 *.jks
+
+# Cloudflare 로컬 시험 파일
+.wrangler/
