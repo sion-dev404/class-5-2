@@ -11,8 +11,8 @@ jobs:
     steps:
       - name: Ping Supabase
         run: |
-          URL="https://tposixqppswlhcgifane.supabase.co"
-          KEY="sb_publishable_Ca_1Y9fhjyi0HjIzyAca3Q_xQ7d1adT"
+          URL="${{ vars.VITE_SUPABASE_URL }}"
+          KEY="${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}"
           code=$(curl -s -o /dev/null -w "%{http_code}" \
             -H "apikey: $KEY" \
             "$URL/rest/v1/site_settings?select=id&limit=1")
