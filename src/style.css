@@ -1879,3 +1879,8 @@ main { max-width: 900px; }
 .game-card:disabled { opacity: 1; background: #fff; color: var(--navy); border: 2px solid var(--lime); }
 .game-pad { width: 100%; min-height: 220px; font-size: 1.3rem; background: var(--navy); }
 .game-pad.go { background: var(--lime); color: var(--navy); }
+
+/* 구글 로그인 버튼 (흰 바탕 + 4색 G) */
+.google-button { display: flex; align-items: center; justify-content: center; gap: 10px; background: #fff; color: #1f1f1f; border: 1px solid #747775; }
+.google-button:hover { background: #f7f8f8; }
+.google-button img.google-g { flex: none; width: 18px; height: 18px; margin: 0; padding: 0; background: none; border: 0; border-radius: 0; }

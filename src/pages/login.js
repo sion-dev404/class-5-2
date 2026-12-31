@@ -1,6 +1,7 @@
 import { signIn, signInWithGoogle } from '../auth.js';
 import { CLASS_NAME } from '../config.js';
 import { el, message, withBusy } from '../ui.js';
+import googleLogo from '../google-g.svg';
 
 export const title = '로그인';
 
@@ -25,7 +26,7 @@ export function render(view, ctx) {
   const button = el('button', { type: 'submit' }, '로그인');
 
   // Google 계정 로그인. 선생님 전용 로그인 화면에서는 숨김
-  const googleButton = ctx.adminOnly ? null : el('button', { type: 'button', class: 'google-button' }, el('span', { class: 'google-g', 'aria-hidden': 'true' }, 'G'), ' Google 계정으로 로그인');
+  const googleButton = ctx.adminOnly ? null : el('button', { type: 'button', class: 'google-button' }, el('img', { class: 'google-g', src: googleLogo, alt: '', width: '18', height: '18' }), 'Google 계정으로 로그인');
   googleButton?.addEventListener('click', () =>
     withBusy(googleButton, async () => {
       status.replaceChildren(message('Google 로그인 화면으로 가는 중…'));

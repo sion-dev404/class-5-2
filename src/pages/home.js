@@ -17,6 +17,7 @@ export function render(view, ctx) {
     el('div', { class: 'hello' }, el('h1', {}, `안녕하세요, ${name}!`), el('p', {}, `오늘은 ${formatDate(today())}이에요.`)),
     el('div', { class: 'home-cards' }, section('#/schedule', '오늘 수업', lessons), section('#/board', '새 글', posts), section('#/chat', '단톡', talk)),
   );
+  view.append(el('p', { class: 'row-meta' }, '개인정보 처리방침이 2026년 12월 31일에 바뀌었어요. ', el('a', { href: '#/privacy' }, '바뀐 내용 보기')));
   if (!ctx.user.nickname) view.append(el('p', { class: 'ok' }, '아직 별명이 없어요. ', el('a', { href: '#/me' }, '별명 정하기')));
 
   fetchTimetable().then(({ data, error }) => {
