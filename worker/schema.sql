@@ -1,17 +1,28 @@
--- 시간표 저장 (Cloudflare D1). 한 줄뿐
-CREATE TABLE IF NOT EXISTS timetable (
-  id INTEGER PRIMARY KEY CHECK (id = 1),
-  rows TEXT NOT NULL,
-  updated_at TEXT NOT NULL
-);
-
--- 단톡
-CREATE TABLE IF NOT EXISTS chat (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  user_id TEXT NOT NULL,
-  name TEXT NOT NULL,
-  admin INTEGER NOT NULL DEFAULT 0,
-  text TEXT NOT NULL,
+-- 5학년 2반 누리집 DB (Cloudflare D1)
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  username TEXT NOT NULL UNIQUE,
+  pass TEXT,
+  google_sub TEXT UNIQUE,
+  email TEXT,
+  real_name TEXT,
+  nickname TEXT,
+  role TEXT NOT NULL DEFAULT 'student',
+  status TEXT NOT NULL DEFAULT 'pending',
+  privacy_agreed_at TEXT,
+  privacy_version TEXT,
   created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, user_id TEXT NOT NULL, expires_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS oauth (key TEXT PRIMARY KEY, value TEXT NOT NULL, expires_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS failures (key TEXT NOT NULL, at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS site (id INTEGER PRIMARY KEY CHECK (id = 1), closed INTEGER NOT NULL, notice TEXT NOT NULL, updated_at TEXT NOT NULL);
+INSERT OR IGNORE INTO site VALUES (1, 0, '지금은 누리집을 잠시 닫았어요.', strftime('%Y-%m-%dT%H:%M:%fZ','now'));
+CREATE TABLE IF NOT EXISTS logs (user_id TEXT NOT NULL, ip TEXT, user_agent TEXT, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS posts (id INTEGER PRIMARY KEY AUTOINCREMENT, author_id TEXT NOT NULL, title TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS comments (id INTEGER PRIMARY KEY AUTOINCREMENT, post_id INTEGER NOT NULL, author_id TEXT NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS likes (post_id INTEGER NOT NULL, user_id TEXT NOT NULL, PRIMARY KEY (post_id, user_id));
+CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, post_id INTEGER NOT NULL, name TEXT NOT NULL, type TEXT NOT NULL, size INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS timetable (id INTEGER PRIMARY KEY CHECK (id = 1), rows TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS chat (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT NOT NULL, name TEXT NOT NULL, admin INTEGER NOT NULL DEFAULT 0, text TEXT NOT NULL, created_at TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS chat_user ON chat (user_id, id);

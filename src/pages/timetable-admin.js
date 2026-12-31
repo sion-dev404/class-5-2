@@ -1,7 +1,8 @@
 // 관리자: 시간표 사진·파일 올리기 → AI가 읽기 → 고치기 → 저장
 import { isAdmin } from '../auth.js';
 import { el, errorBox, loading, message, withBusy } from '../ui.js';
-import { DAYS, callWorker, fetchTimetable, saveTimetable } from '../timetable.js';
+import { DAYS, fetchTimetable, saveTimetable } from '../timetable.js';
+import { api } from '../api.js';
 
 export const title = '시간표';
 
@@ -22,7 +23,7 @@ async function shrink(file) {
 async function readWithAi(file) {
   const body = new FormData();
   body.append('file', await shrink(file));
-  const result = await callWorker('/', { method: 'POST', body });
+  const result = await api('/read', { method: 'POST', form: body });
   return result.rows;
 }
 

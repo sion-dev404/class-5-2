@@ -4,5 +4,6 @@
   "compatibility_date": "2026-12-01",
   "ai": { "binding": "AI" },
   "d1_databases": [{ "binding": "DB", "database_name": "class52-timetable", "database_id": "7096d6dc-da76-4c34-b097-b7324ae36c12" }],
+  "kv_namespaces": [{ "binding": "FILES", "id": "198e9a988fe44d1fa23e8bae40e52539" }],
   "observability": { "enabled": true }
 }

@@ -1,60 +1,42 @@
-import { supabase } from '../supabase.js';
+import { api } from '../api.js';
 import { forgetUser, isAdmin } from '../auth.js';
 import { el, errorBox, message, withBusy } from '../ui.js';
 
 export const title = '내 정보';
 
-export async function render(view, ctx) {
-  const { user } = ctx;
-  const input = el('input', {
-    id: 'nickname',
-    maxlength: '10',
-    value: user.nickname ?? '',
-    placeholder: '비워 두면 아이디가 보여요',
-  });
+function form(fields, label, task) {
   const status = el('div');
-  const button = el('button', { type: 'submit' }, '저장');
-
-  const form = el(
-    'form',
-    { class: 'card' },
-    el('label', { for: 'nickname' }, '별명 (10자 이내) — 화면에 아이디 대신 보여요'),
-    input,
-    message('진짜 이름은 쓰지 않아요. 친구들이 알아볼 수 있는 재미있는 별명을 정해 보세요.', 'warn'),
-    status,
-    button,
-  );
-
-  form.addEventListener('submit', (event) => {
+  const button = el('button', { type: 'submit' }, label);
+  const node = el('form', { class: 'card' }, fields, status, button);
+  node.addEventListener('submit', (event) => {
     event.preventDefault();
     withBusy(button, async () => {
-      const nickname = input.value.trim() || null;
-      const { data, error } = await supabase
-        .from('profiles')
-        .update({ nickname })
-        .eq('id', user.id)
-        .select('id');
-      if (error || data.length === 0) {
-        status.replaceChildren(error ? errorBox(error) : message('저장하지 못했어요.', 'error'));
-        return;
+      try {
+        await task();
+        status.replaceChildren(message('저장했어요.', 'ok'));
+      } catch (error) {
+        status.replaceChildren(errorBox(error));
       }
-      forgetUser();
-      ctx.refresh();
     });
   });
+  return node;
+}
 
+export function render(view, ctx) {
+  const { user } = ctx;
+  const nickname = el('input', { id: 'nickname', maxlength: '10', value: user.nickname, placeholder: '비워 두면 아이디가 보여요' });
+  const old = el('input', { id: 'pw-old', type: 'password', autocomplete: 'current-password' });
+  const next = el('input', { id: 'pw-new', type: 'password', autocomplete: 'new-password', placeholder: '8자 이상' });
   view.append(
-    el('h1', {}, '내 정보 · 별명'),
-    el(
-      'dl',
-      { class: 'card info' },
-      el('dt', {}, '아이디'),
-      el('dd', {}, user.username),
-      el('dt', {}, '역할'),
-      el('dd', {}, isAdmin(user) ? '관리자(선생님)' : '학생'),
-    ),
-    user.profileMissing
-      ? message('profiles 정보가 없어 별명을 저장할 수 없어요. (선생님: schema.sql 실행 확인)', 'error')
-      : form,
+    el('h1', {}, '내 정보'),
+    el('dl', { class: 'card info' }, el('dt', {}, '아이디'), el('dd', {}, user.username), el('dt', {}, '역할'), el('dd', {}, isAdmin(user) ? '관리자(선생님)' : '학생')),
+    form([el('label', { for: 'nickname' }, '별명 (10자 이내)'), nickname, message('진짜 이름은 쓰지 않아요.', 'warn')], '별명 저장', async () => {
+      await api('/me', { method: 'PUT', json: { nickname: nickname.value } });
+      forgetUser();
+    }),
+    user.email ? '' : form([el('label', { for: 'pw-old' }, '지금 비밀번호'), old, el('label', { for: 'pw-new' }, '새 비밀번호'), next], '비밀번호 바꾸기', async () => {
+      await api('/me/password', { method: 'PUT', json: { old: old.value, next: next.value } });
+      old.value = next.value = '';
+    }),
   );
 }

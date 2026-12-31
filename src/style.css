@@ -1870,6 +1870,8 @@ main { max-width: 900px; }
 .talk-form { display: flex; gap: 8px; }
 .talk-form input { flex: 1; min-width: 0; margin: 0; }
 
+.post-image { display: block; max-width: 100%; border-radius: 10px; margin-bottom: 6px; }
+textarea { width: 100%; }
 .game { text-align: center; }
 .game-menu { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .game-menu button.active { background: var(--primary); color: #fff; }

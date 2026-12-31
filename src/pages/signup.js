@@ -1,4 +1,3 @@
-import { supabase } from '../supabase.js';
 import { cancelSignup, completeSignup, signUp } from '../auth.js';
 import { CONSENTS } from '../privacy.js';
 import { el, message, withBusy } from '../ui.js';
@@ -117,9 +116,8 @@ export function render(view, ctx) {
 // Google 계정으로 처음 들어온 학생: ① 두 가지 동의 → ② 아이디·이름 → 가입 요청 (승인 대기)
 //   동의하지 않으면 계정을 바로 지움
 export async function renderOnboarding(view, user, done) {
-  const { data } = await supabase.auth.getUser();
-  const googleName = (data?.user?.user_metadata?.full_name ?? data?.user?.user_metadata?.name ?? '').slice(0, 20);
-  const schoolEmail = data?.user?.email ?? '';
+  const googleName = (user.realName ?? '').slice(0, 20);
+  const schoolEmail = user.email ?? '';
 
   const status = el('div');
   const cancel = el('button', { type: 'button', class: 'danger' }, '동의하지 않아요 (가입 취소)');

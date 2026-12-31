@@ -1,6 +1,6 @@
 import './style.css';
-import { configError, supabase } from './supabase.js';
-import { forgetUser, getCurrentUser, isAdmin, isApproved, needsOnboarding, onSignedOut, signOut } from './auth.js';
+import { api } from './api.js';
+import { finishGoogle, forgetUser, getCurrentUser, isAdmin, isApproved, needsOnboarding, onSignedOut, signOut } from './auth.js';
 import { el, message } from './ui.js';
 import { closeLoginWindow, onAppUrl } from './native.js';
 import * as login from './pages/login.js';
@@ -53,9 +53,7 @@ function parseHash() {
 
 // 사이트 열림/닫힘 (표가 아직 없거나 못 읽으면 열린 것으로 봄 — 실제 잠금은 DB가 함)
 async function siteStatus() {
-  const { data, error } = await supabase.from('site_settings').select('closed, notice').eq('id', 1).maybeSingle();
-  if (error || !data) return { closed: false, notice: '' };
-  return data;
+  return api('/site').catch(() => ({ closed: false, notice: '' }));
 }
 
 function updateHeader(user, name) {
@@ -97,7 +95,7 @@ async function logVisit(user) {
   } catch {
     // 저장이 안 되면 그냥 기록
   }
-  await supabase.rpc('log_visit');
+  await api('/visit', { method: 'POST' }).catch(() => {});
 }
 
 // 가입 요청 후 선생님 승인을 기다리는 화면
@@ -134,14 +132,13 @@ function closedPage(view, text) {
 let loginError = '';
 function readOAuthReturn() {
   const params = new URLSearchParams(location.search);
-  const description = params.get('error_description') ?? params.get('error');
-  if (description) {
-    loginError = /database error|saving new user/i.test(description)
-      ? 'Google 계정으로 가입하지 못했어요. 이메일이 있는 Google 계정으로 다시 해 주세요.'
-      : /signups? not allowed|disabled/i.test(description)
-        ? '지금은 새로 가입을 받지 않아요. 선생님께 물어봐 주세요.'
-        : `Google 로그인에 실패했어요: ${description}`;
-  }
+  const error = params.get('error');
+  if (error) loginError = error === 'google_not_ready' ? 'Google 로그인은 준비 중이에요. 아이디로 로그인해 주세요.' : 'Google 로그인에 실패했어요. 다시 해 주세요.';
+}
+// Google에서 돌아온 코드를 로그인으로 바꿈
+async function useCode(code) {
+  const { error } = await finishGoogle(code);
+  if (error) loginError = error.message;
 }
 function cleanOAuthUrl() {
   if (location.search) history.replaceState(null, '', location.pathname + (location.hash || '#/'));
@@ -241,30 +238,23 @@ async function render() {
   }
 }
 
-if (configError) {
-  notice.append(message(configError, 'error'));
-} else {
-  readOAuthReturn();
-  if (!location.hash) history.replaceState(null, '', location.pathname + location.search + '#/');
-  // 앱: 크롬 창에서 Google 로그인을 마치고 돌아옴 → 받은 코드로 로그인 완료
-  onAppUrl(async (url) => {
-    await closeLoginWindow();
-    const code = url.searchParams.get('code');
-    const failed = url.searchParams.get('error_description') ?? url.searchParams.get('error');
-    if (code) {
-      const { error } = await supabase.auth.exchangeCodeForSession(code);
-      if (error) loginError = `Google 로그인에 실패했어요: ${error.message}`;
-    } else if (failed) {
-      loginError = `Google 로그인에 실패했어요: ${failed}`;
-    }
-    forgetUser();
-    location.hash = '#/';
-    render();
-  });
-  window.addEventListener('hashchange', render);
-  onSignedOut(() => {
-    if (parseHash().name !== 'login') location.hash = '#/login';
-    else render();
-  });
+readOAuthReturn();
+if (!location.hash) history.replaceState(null, '', location.pathname + location.search + '#/');
+// 앱: 크롬 창에서 Google 로그인을 마치고 돌아옴
+onAppUrl(async (url) => {
+  await closeLoginWindow();
+  const code = url.searchParams.get('code');
+  if (code) await useCode(code);
+  else loginError = 'Google 로그인에 실패했어요. 다시 해 주세요.';
+  forgetUser();
+  location.hash = '#/';
   render();
-}
+});
+window.addEventListener('hashchange', render);
+onSignedOut(() => {
+  if (parseHash().name !== 'login') location.hash = '#/login';
+  else render();
+});
+const code = new URLSearchParams(location.search).get('code');
+if (code) await useCode(code);
+render();

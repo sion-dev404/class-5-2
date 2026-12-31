@@ -1,7 +1,7 @@
 // 단톡: 우리 반 모두가 함께 이야기하는 방. 3초마다 새 글을 확인
 import { isAdmin } from '../auth.js';
 import { el, errorBox, formatDateTime, message, withBusy } from '../ui.js';
-import { callWorker } from '../timetable.js';
+import { api } from '../api.js';
 
 export const title = '단톡';
 
@@ -16,7 +16,7 @@ export function render(view, ctx) {
 
   let shown = '';
   async function load() {
-    const { messages } = await callWorker('/chat');
+    const { messages } = await api('/chat');
     const key = messages.map((m) => m.id).join();
     if (key === shown) return;
     const atBottom = !shown || list.scrollHeight - list.scrollTop - list.clientHeight < 80;
@@ -27,7 +27,7 @@ export function render(view, ctx) {
             const remove = el('button', { type: 'button', class: 'talk-remove' }, '지우기');
             remove.addEventListener('click', async () => {
               if (!confirm('이 말을 지울까요?')) return;
-              await callWorker(`/chat?id=${m.id}`, { method: 'DELETE' }).catch((e) => status.replaceChildren(errorBox(e)));
+              await api(`/chat?id=${m.id}`, { method: 'DELETE' }).catch((e) => status.replaceChildren(errorBox(e)));
               load();
             });
             return el(
@@ -50,7 +50,7 @@ export function render(view, ctx) {
     if (!text) return;
     withBusy(send, async () => {
       try {
-        await callWorker('/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }) });
+        await api('/chat', { method: 'POST', json: { text } });
         input.value = '';
         status.replaceChildren();
         await load();

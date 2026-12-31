@@ -1,6 +1,5 @@
 // 관리자 전용 페이지 (주소: /class-5-2/admin/). 학급 사이트와 따로 열리고, 로그인 정보만 같이 써요.
 import './style.css';
-import { configError } from './supabase.js';
 import { getCurrentUser, isAdmin, onSignedOut, signOut } from './auth.js';
 import { el, message } from './ui.js';
 import * as login from './pages/login.js';
@@ -34,7 +33,7 @@ function updateHeader(user, name) {
   if (!user) return;
   userArea.append(
     el('span', { class: 'row-meta' }, user.nickname ?? user.username),
-    el('button', { type: 'button', class: 'secondary small', onclick: async () => { await signOut(); } }, '로그아웃'),
+    el('button', { type: 'button', class: 'secondary small', onclick: async () => { await signOut(); render(); } }, '로그아웃'),
   );
 }
 
@@ -86,10 +85,6 @@ async function render() {
   }
 }
 
-if (configError) {
-  notice.append(message(configError, 'error'));
-} else {
-  window.addEventListener('hashchange', render);
-  onSignedOut(() => render());
-  render();
-}
+window.addEventListener('hashchange', render);
+onSignedOut(() => render());
+render();
