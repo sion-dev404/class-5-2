@@ -10,6 +10,15 @@ const PROMPT = `너는 초등학교 학급 시간표를 옮겨 적는 도우미�
 
 const clean = (value, max) => String(value ?? '').trim().slice(0, max);
 
+// 줄 수·글자 수를 정해진 만큼만 남김
+export function cleanRows(list) {
+  return (Array.isArray(list) ? list : []).slice(0, 12).map((row) => ({
+    label: clean(row?.label, 20),
+    time: clean(row?.time, 20),
+    cells: DAYS.map((_, i) => clean(row?.cells?.[i], 30)),
+  }));
+}
+
 export function parseTimetable(text) {
   const start = text.indexOf('{');
   const end = text.lastIndexOf('}');
@@ -20,11 +29,7 @@ export function parseTimetable(text) {
   } catch {
     throw new Error('AI 답을 읽지 못했어요. 다시 해 주세요.');
   }
-  const rows = (Array.isArray(data.rows) ? data.rows : []).slice(0, 12).map((row) => ({
-    label: clean(row?.label, 20),
-    time: clean(row?.time, 20),
-    cells: DAYS.map((_, i) => clean(row?.cells?.[i], 30)),
-  }));
+  const rows = cleanRows(data.rows);
   if (!rows.length) throw new Error('시간표를 찾지 못했어요. 더 또렷한 사진으로 해 주세요.');
   return { rows };
 }

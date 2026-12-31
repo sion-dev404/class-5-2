@@ -14,7 +14,7 @@ export async function render(view, ctx) {
 
   const { data, error } = await fetchTimetable();
   if (error) {
-    box.replaceChildren(error.code === 'PGRST205' ? message('시간표를 준비하고 있어요.') : errorBox(error));
+    box.replaceChildren(errorBox(error));
     return;
   }
   if (!data?.rows?.length) {

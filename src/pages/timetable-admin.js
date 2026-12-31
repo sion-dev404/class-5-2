@@ -1,9 +1,7 @@
 // 관리자: 시간표 사진·파일 올리기 → AI가 읽기 → 고치기 → 저장
-import { supabase } from '../supabase.js';
 import { isAdmin } from '../auth.js';
-import { TIMETABLE_WORKER_URL } from '../config.js';
 import { el, errorBox, loading, message, withBusy } from '../ui.js';
-import { DAYS, fetchTimetable } from '../timetable.js';
+import { DAYS, callWorker, fetchTimetable, saveTimetable } from '../timetable.js';
 
 export const title = '시간표';
 
@@ -22,12 +20,9 @@ async function shrink(file) {
 }
 
 async function readWithAi(file) {
-  const { data } = await supabase.auth.getSession();
   const body = new FormData();
   body.append('file', await shrink(file));
-  const res = await fetch(TIMETABLE_WORKER_URL, { method: 'POST', headers: { Authorization: `Bearer ${data.session?.access_token}` }, body });
-  const result = await res.json().catch(() => ({}));
-  if (!res.ok || !result.rows) throw new Error(result.error ?? `AI 서버 오류 (${res.status})`);
+  const result = await callWorker('/', { method: 'POST', body });
   return result.rows;
 }
 
@@ -42,7 +37,7 @@ export async function render(view, ctx) {
 
   const { data, error } = await fetchTimetable();
   if (error) {
-    box.replaceChildren(error.code === 'PGRST205' ? message('먼저 Supabase에서 supabase/reopen.sql 을 실행해 주세요.', 'warn') : errorBox(error));
+    box.replaceChildren(errorBox(error));
     return;
   }
 
@@ -93,8 +88,12 @@ export async function render(view, ctx) {
   const saveButton = el('button', { type: 'button' }, '저장하고 학생에게 보여 주기');
   saveButton.addEventListener('click', () =>
     withBusy(saveButton, async () => {
-      const { error: saveError } = await supabase.from('timetable').upsert({ id: 1, rows: getRows(), updated_at: new Date().toISOString() });
-      status.replaceChildren(saveError ? errorBox(saveError) : message('저장했어요.', 'ok'));
+      try {
+        await saveTimetable(getRows());
+        status.replaceChildren(message('저장했어요.', 'ok'));
+      } catch (saveError) {
+        status.replaceChildren(errorBox(saveError));
+      }
     }),
   );
 
